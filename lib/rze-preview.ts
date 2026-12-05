@@ -71,6 +71,16 @@ export async function canView(session: Session | null) {
   const window = await readViewingWindow();
   return !!window && window.expiresAt > Date.now();
 }
+// Playback cookies carry the immutable first-view deadline, so subsequent range
+// requests need no extra storage read. Only a new viewer opens/reads the window.
+export async function playbackSession(start = true): Promise<Session | null> {
+  const current = await getSession();
+  if (current) return current;
+  if (!start) return null;
+  const window = await startViewingWindow();
+  return window.expiresAt > Date.now() ? { role: "viewer", expiresAt: window.expiresAt } : null;
+}
+
 export async function deleteExpiredVideo() {
   const window = await readViewingWindow();
   if (window && window.expiresAt <= Date.now()) {

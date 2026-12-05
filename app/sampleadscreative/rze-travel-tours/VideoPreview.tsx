@@ -10,7 +10,6 @@ export default function VideoPreview() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
-  const accessRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -20,36 +19,42 @@ export default function VideoPreview() {
   }, [open]);
 
   function close() {
-    accessRequest.current?.abort();
     player.current?.pause();
     dialog.current?.close();
   }
 
   return (
     <>
-      <button ref={trigger} type="button" className={`button ${s.watchButton}`} aria-haspopup="dialog" onClick={async () => {
+      <button ref={trigger} type="button" className={`button ${s.watchButton}`} aria-haspopup="dialog" onClick={() => {
         setError("");
         setReady(false);
         dialog.current?.showModal();
         setOpen(true);
-        const controller = new AbortController();
-        accessRequest.current = controller;
-        try {
-          const response = await fetch("/api/sampleadscreative/rze-travel-tours/access", {
-            method: "POST", headers: { Accept: "application/json" }, signal: controller.signal,
-          });
-          const result = await response.json();
-          if (!response.ok || !result.success) throw new Error(result.error || "The preview is temporarily unavailable. Please try again.");
-          if (!controller.signal.aborted) setReady(true);
-        } catch (reason) {
-          if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "The preview could not be loaded. Please try again.");
-        }
+        const video = player.current;
+        if (!video) return;
+        video.src = "/api/sampleadscreative/rze-travel-tours/video";
+        video.muted = false;
+        // Keep play() inside this click handler, before any asynchronous work,
+        // so mobile Safari retains the user's permission to play with audio.
+        void video.play().catch(reason => {
+          if (!dialog.current?.open || reason?.name === "AbortError") return;
+          if (reason?.name === "NotAllowedError") setReady(true);
+          else setError("The preview could not be loaded. Please close this window and try again.");
+        });
       }}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
         Watch sample video
       </button>
       <dialog ref={dialog} className={s.videoDialog} aria-label="RZE Travel & Tours sample video" onCancel={close}
-        onClose={() => { accessRequest.current?.abort(); player.current?.pause(); setOpen(false); setReady(false); trigger.current?.focus({ preventScroll: true }); }}
+        onClose={() => {
+          const video = player.current;
+          video?.pause();
+          video?.removeAttribute("src");
+          video?.load();
+          setOpen(false);
+          setReady(false);
+          trigger.current?.focus({ preventScroll: true });
+        }}
         onClick={event => {
           if (event.target !== event.currentTarget) return;
           const bounds = event.currentTarget.getBoundingClientRect();
@@ -58,15 +63,18 @@ export default function VideoPreview() {
         <button type="button" className={s.videoClose} aria-label="Close video preview" onClick={close} autoFocus>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
         </button>
-        {open && ready && <div className={s.videoStage}>
-          <video ref={player} controls playsInline preload="metadata" controlsList="nodownload noremoteplayback nofullscreen"
+        <div className={s.videoStage}>
+          <video ref={player} controls playsInline preload="none" controlsList="nodownload noremoteplayback nofullscreen"
             disablePictureInPicture disableRemotePlayback aria-label="RZE Travel & Tours sample video with original audio"
-            onContextMenu={event => event.preventDefault()} onError={() => setError("The preview could not be loaded. Please close this window and try again.")}>
-            <source src="/api/sampleadscreative/rze-travel-tours/video" type="video/mp4" />
+            onLoadedData={() => setReady(true)} onPlaying={() => setReady(true)}
+            onWaiting={() => { if (dialog.current?.open) setReady(false); }}
+            onContextMenu={event => event.preventDefault()} onError={() => {
+              if (dialog.current?.open) setError("This preview is unavailable or has expired. Please close this window and try again.");
+            }}>
             Your browser does not support this video.
           </video>
 
-        </div>}
+        </div>
         {error ? <p className={s.videoError} role="alert">{error}</p>
           : !ready && <div className={s.videoLoading} role="status" aria-label="Loading video preview"><span aria-hidden="true" /></div>}
       </dialog>

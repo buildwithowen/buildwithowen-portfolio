@@ -2,7 +2,7 @@
 
 Route: `/sampleadscreative/rze-travel-tours`
 
-The unlisted proposal opens without a password. Clicking Watch sample video obtains a signed playback session without requiring a password. Anyone with the link can view it. The video is a separately watermarked copy in a private Vercel Blob store. Source media and credentials in `private-assets/`, plus `.env*` and `.vercel/`, must remain outside Git.
+The unlisted proposal opens without a password. Clicking Watch sample video immediately calls play() with sound and obtains a signed playback session without requiring a password. Media is not preloaded before the click. Anyone with the link can view it. The video is a mobile-optimized 720p/30fps fast-start watermarked copy with the original audio stream in a private Vercel Blob store. Source media and credentials in `private-assets/`, plus `.env*` and `.vercel/`, must remain outside Git.
 
 ## Access
 
@@ -13,7 +13,7 @@ The unlisted proposal opens without a password. Clicking Watch sample video obta
 
 The first **video popup opening** by a public viewer atomically creates `client-previews/rze-travel-tours/first-view.json`. Its expiry is fixed at 72 hours and does not reset on subsequent video openings. Owner access lasts six hours and never starts the client's timer. Keep owner credentials separate from client credentials.
 
-All video requests enforce both the session and the persisted expiry before reading storage. Access stops at expiry. Vercel Cron runs daily at 03:00 UTC (11:00 Asia/Manila) to delete an expired hosted video, so physical deletion can follow access expiry by up to one day. The expiry record is deliberately retained so another playback request cannot restart access. The local original remains untouched.
+The media entry route validates a signed session or reads/creates the immutable viewing deadline. It redirects to a read-only private CDN URL scoped to this video, valid for at most five minutes and never beyond that deadline. Native CDN streaming handles byte-range requests without relaying the full video through a Function. Access stops at expiry. Vercel Cron runs daily at 03:00 UTC (11:00 Asia/Manila) to delete an expired hosted video, so physical deletion can follow access expiry by up to one day. The expiry record is deliberately retained so another playback request cannot restart access. The local original remains untouched.
 
 No-index metadata and hidden download controls are supplementary UX measures, not access control. An authenticated viewer can still record or save the watermarked preview.
 

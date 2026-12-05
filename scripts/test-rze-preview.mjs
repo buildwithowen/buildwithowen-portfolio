@@ -36,10 +36,13 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/rze-preview.ts', 'utf
   assert(!out.passwordMatches('local-test-password', undefined));
   assert.equal(await out.canView(null), false);
   assert.equal(await out.getSession(), null);
+  assert.equal(await out.playbackSession(false), null);
+  assert.equal(objects.size, 0, 'HEAD checks must not start the window');
   const owner = { role: 'owner', expiresAt: now + 10000 };
   cookie = out.signSession(owner);
   assert.equal((await out.getSession()).role, 'owner');
   assert.equal(await out.canView(await out.getSession()), true);
+  assert.equal((await out.playbackSession()).role, 'owner');
   assert.equal(objects.size, 0, 'owner access must not start the client timer');
   assert.equal(out.verifySession(cookie + 'tampered'), null);
   const first = await out.startViewingWindow();
@@ -84,5 +87,36 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/rze-preview.ts', 'utf
   assert.equal((await access.POST(request('https://elsewhere.test'))).status, 403);
   now = window.expiresAt;
   assert.equal((await access.POST(request('https://example.test'))).status, 410);
-  console.log('PASS: signed sessions, owner access, no-password playback grant, cross-origin rejection, fixed 72-hour window, repeated/concurrent access, expiry enforcement and cleanup. No live data or email used.');
+  assert.equal(await out.playbackSession(), null, 'expired media cannot obtain a new window');
+  objects.clear(); cookie = undefined;
+  let scope;
+  const media = {};
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/api/sampleadscreative/rze-travel-tours/video/route.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+    exports: media, Response, Date: Clock, process: { env }, require(name) {
+      if (name === '@/lib/rze-preview') return out;
+      if (name === 'next/server') return { NextResponse: ApiResponse };
+      if (name === '@vercel/blob') return {
+        issueSignedToken: async options => { scope = options; return { validUntil: options.validUntil }; },
+        presignUrl: async (_token, options) => { assert.equal(options.access, 'private'); return { presignedUrl: 'https://example.test/private-video' }; },
+      };
+      return load(name);
+    },
+  });
+  assert.equal((await media.GET(new Request('https://example.test/video', { headers: { 'Sec-Fetch-Site': 'cross-site' } }))).status, 403);
+  assert.equal((await media.HEAD()).status, 401);
+  assert.equal(objects.size, 0);
+  assert.equal((await media.GET()).status, 307);
+  assert.equal(scope.pathname, out.videoPath);
+  assert.deepEqual([...scope.operations], ['get']);
+  assert(scope.validUntil <= now + 5 * 60 * 1000);
+  cookie = issued.token;
+  now += 1000;
+  assert.equal((await media.GET()).status, 307);
+  const fixed = await out.readViewingWindow();
+  now = fixed.expiresAt - 1000;
+  assert.equal((await media.GET()).status, 307);
+  assert(scope.validUntil <= fixed.expiresAt, 'signed URLs must not outlive the viewing window');
+  now = fixed.expiresAt;
+  assert.equal((await media.GET()).status, 410);
+  console.log('PASS: sessions, owner bypass, no-password playback, fixed expiry, HEAD safety, scoped private CDN URLs, URL expiry cap and cleanup. No live data or email used.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
