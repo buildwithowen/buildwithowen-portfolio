@@ -1,0 +1,5 @@
+{
+  "crons": [
+    { "path": "/api/sampleadscreative/rze-travel-tours/cleanup", "schedule": "0 3 * * *" }
+  ]
+}
