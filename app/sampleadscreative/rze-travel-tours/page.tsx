@@ -3,8 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import s from "./proposal.module.css";
 import VideoPreview from "./VideoPreview";
-import PreviewAccess from "./PreviewAccess";
-import { canView, getSession } from "@/lib/rze-preview";
 
 export const metadata: Metadata = {
   title: "Video Advertising Proposal | RZE Travel & Tours | Build With Owen",
@@ -35,13 +33,7 @@ const terms = [
 
 export const dynamic = "force-dynamic";
 
-export default async function RzeProposal({ searchParams }: { searchParams: Promise<{ access?: string }> }) {
-  const { access } = await searchParams;
-  let allowed = false;
-  let reason = access;
-  try { allowed = await canView(await getSession()); }
-  catch { reason = "unavailable"; }
-  if (!allowed) return <PreviewAccess reason={reason} />;
+export default function RzeProposal() {
   return (
     <div className={s.page}>
       <a className="skip-link" href="#proposal">Skip to proposal</a>

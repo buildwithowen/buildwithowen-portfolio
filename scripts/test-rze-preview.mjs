@@ -57,5 +57,32 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/rze-preview.ts', 'utf
   assert.equal(await out.deleteExpiredVideo(), true);
   assert(!objects.has(out.videoPath));
   assert.equal(objects.size, 1, 'retain expiry record so client cannot restart access');
-  console.log('PASS: password checks, missing/forged/expired sessions, owner access, fixed 72-hour window, repeated/concurrent access, expiry enforcement and cleanup. No live data or email used.');
+  objects.clear(); cookie = undefined;
+  let issued;
+  class ApiResponse extends Response {
+    cookies = { set: (name, token, options) => { issued = { name, token, options }; } };
+    static json(value, init) { return new ApiResponse(JSON.stringify(value), init); }
+    static redirect(url, status) { return new ApiResponse(null, { status: typeof status === 'number' ? status : status.status, headers: { Location: String(url) } }); }
+  }
+  const access = {};
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/api/sampleadscreative/rze-travel-tours/access/route.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+    exports: access, Buffer, Response, Date: Clock, URL, URLSearchParams, process: { env }, require(name) {
+      if (name === '@/lib/rze-preview') return out;
+      if (name === 'next/server') return { NextResponse: ApiResponse };
+      return load(name);
+    },
+  });
+  const request = origin => new Request('https://example.test/api/access', { method: 'POST', headers: { Origin: origin, Accept: 'application/json' } });
+  const granted = await access.POST(request('https://example.test'));
+  assert.equal(granted.status, 200, 'public playback needs no password');
+  assert.equal(out.verifySession(issued.token).role, 'viewer');
+  assert(issued.options.httpOnly);
+  const window = await out.readViewingWindow();
+  now += 1000;
+  assert.equal((await access.POST(request('https://example.test'))).status, 200);
+  assert.equal((await out.readViewingWindow()).expiresAt, window.expiresAt);
+  assert.equal((await access.POST(request('https://elsewhere.test'))).status, 403);
+  now = window.expiresAt;
+  assert.equal((await access.POST(request('https://example.test'))).status, 410);
+  console.log('PASS: signed sessions, owner access, no-password playback grant, cross-origin rejection, fixed 72-hour window, repeated/concurrent access, expiry enforcement and cleanup. No live data or email used.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
