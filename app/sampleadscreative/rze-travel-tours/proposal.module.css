@@ -46,18 +46,20 @@
 @media(max-width:900px){.wrap{width:calc(100% - 48px)}.hero{padding-block:60px}.scope,.terms{gap:32px}.next{align-items:flex-start;flex-direction:column}.headerLabel{max-width:160px}}
 @media(max-width:600px){.wrap{width:calc(100% - 40px)}.header>.wrap{min-height:78px;gap:12px}.brand{font-size:14px;gap:8px}.brand img{width:32px;height:32px}.headerLabel{font-size:8px;letter-spacing:.8px;max-width:105px}.hero{padding:48px 0}.hero h1{font-size:clamp(36px,8vw,48px)}.heroCopy{font-size:15px}.heroMeta{gap:8px;flex-direction:column}.content{padding-top:44px}.sectionHead{align-items:flex-start;flex-direction:column;gap:12px}.pricing,.scope,.terms{grid-template-columns:1fr}.priceCard{padding:25px}.price{font-size:44px}.total{padding:22px;align-items:flex-start;flex-direction:column;gap:12px}.total strong{font-size:30px}.scope{padding-block:48px;gap:16px}.terms{padding-block:48px;gap:8px}.next{padding:26px;gap:24px}.next>a{width:100%;padding-inline:14px}.footer>.wrap{flex-direction:column;gap:8px}}
 .watchButton{margin-bottom:32px;gap:10px}
-.videoDialog{width:min(880px,calc(100% - 40px));max-height:calc(100dvh - 40px);padding:0;border:1px solid var(--border);border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 30px 100px #0005;overflow:auto;overscroll-behavior:contain}
+.videoDialog{width:min(92vw,calc(90dvh * 9 / 16));height:min(90dvh,calc(92vw * 16 / 9));max-width:none;max-height:none;margin:auto;padding:0;border:0;border-radius:14px;background:#101414;color:#fff;box-shadow:0 30px 100px #0005;overflow:hidden;overscroll-behavior:contain}
 .videoDialog::backdrop{background:#101414cc;backdrop-filter:blur(5px)}
-.videoHeader{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 26px}
-.videoHeader p{font-size:9px;letter-spacing:1.2px;margin-bottom:8px}
-.videoHeader h2{font-size:24px;margin:0;line-height:1.2}
-.videoClose{width:40px;height:40px;flex-shrink:0;display:grid;place-items:center;border:1px solid var(--border);border-radius:50%;background:var(--light);color:var(--ink);font-size:26px;line-height:1}
-.videoStage{position:relative;background:#101414}
-.videoStage video{display:block;width:100%;height:min(62svh,600px);object-fit:contain}
-.previewWatermark{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;color:#ffffff80;text-shadow:0 1px 4px #000a;font-size:clamp(18px,4vw,34px);font-weight:600;letter-spacing:3px;white-space:nowrap}
-.previewWatermark span{font-size:10px;letter-spacing:2px}
-.videoNote{padding:16px 26px;margin:0;color:var(--muted);font-size:13px;line-height:1.7}
-@media(max-width:600px){.videoDialog{width:calc(100% - 24px);max-height:calc(100dvh - 24px)}.videoHeader{padding:18px 16px;gap:12px}.videoHeader h2{font-size:20px}.videoHeader p{font-size:8px}.videoNote{padding:14px 16px;font-size:12px}.videoStage video{height:min(60svh,560px)}}
+.videoClose{position:absolute;z-index:2;top:max(8px,env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;background:transparent;color:#fff;cursor:pointer}
+.videoClose::before{content:"";position:absolute;width:30px;height:30px;border:1px solid #ffffff40;border-radius:50%;background:#10141480}
+.videoClose svg{position:relative;width:16px;height:16px}
+.videoClose:focus-visible{outline:2px solid #fff;outline-offset:-5px;border-radius:50%}
+.videoStage{position:absolute;inset:0}
+.videoStage video{display:block;width:100%;height:100%;object-fit:cover}
+.videoLoading{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.videoLoading span{width:26px;height:26px;border:2px solid #ffffff25;border-top-color:var(--brand-blue);border-radius:50%;animation:previewSpin 900ms linear infinite}
+.videoError{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:64px 28px;text-align:center;font-size:14px;line-height:1.7;color:#fff;background:var(--dark-surface)}
+@keyframes previewSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.videoLoading span{animation:none}}
+@media(max-width:600px){.videoDialog{width:100vw;height:100dvh;margin:0;border-radius:0}.videoClose{top:max(10px,env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px))}}
 /* Compact horizontal fee summaries on phones; retain full, readable details. */
 @media(max-width:600px){
   .pricing{gap:8px}

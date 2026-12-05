@@ -48,17 +48,16 @@ export default function VideoPreview() {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
         Watch sample video
       </button>
-      <dialog ref={dialog} className={s.videoDialog} aria-labelledby="video-preview-title" onCancel={close}
+      <dialog ref={dialog} className={s.videoDialog} aria-label="RZE Travel & Tours sample video" onCancel={close}
         onClose={() => { accessRequest.current?.abort(); player.current?.pause(); setOpen(false); setReady(false); trigger.current?.focus({ preventScroll: true }); }}
         onClick={event => {
           if (event.target !== event.currentTarget) return;
           const bounds = event.currentTarget.getBoundingClientRect();
           if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close();
         }}>
-        <div className={s.videoHeader}>
-          <div><p className="eyebrow">BUILD WITH OWEN / CREATIVE PREVIEW</p><h2 id="video-preview-title">RZE Travel &amp; Tours<span className="blue">.</span></h2></div>
-          <button type="button" className={s.videoClose} aria-label="Close video preview" onClick={close} autoFocus>×</button>
-        </div>
+        <button type="button" className={s.videoClose} aria-label="Close video preview" onClick={close} autoFocus>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
+        </button>
         {open && ready && <div className={s.videoStage}>
           <video ref={player} controls playsInline preload="metadata" controlsList="nodownload noremoteplayback nofullscreen"
             disablePictureInPicture disableRemotePlayback aria-label="RZE Travel & Tours sample video with original audio"
@@ -68,8 +67,8 @@ export default function VideoPreview() {
           </video>
 
         </div>}
-        {error ? <p className={s.videoNote} role="alert">{error}</p>
-          : <p className={s.videoNote} role="status">{ready ? "Press play to watch with sound. Use the player controls to adjust the volume." : "Preparing your preview…"}</p>}
+        {error ? <p className={s.videoError} role="alert">{error}</p>
+          : !ready && <div className={s.videoLoading} role="status" aria-label="Loading video preview"><span aria-hidden="true" /></div>}
       </dialog>
     </>
   );
